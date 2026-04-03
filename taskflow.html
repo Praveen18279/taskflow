@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TaskFlow — Smart Task Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c27;
+    --border: #2a2a3a;
+    --text: #e8e8f0;
+    --muted: #6b6b88;
+    --accent: #7c6af7;
+    --accent-glow: rgba(124, 106, 247, 0.25);
+    --high: #ff5f7e;
+    --high-bg: rgba(255, 95, 126, 0.12);
+    --med: #ffb347;
+    --med-bg: rgba(255, 179, 71, 0.12);
+    --low: #3ecf8e;
+    --low-bg: rgba(62, 207, 142, 0.12);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding: 40px 20px;
+    background-image:
+      radial-gradient(ellipse 60% 40% at 70% 10%, rgba(124,106,247,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 30% at 10% 80%, rgba(62,207,142,0.05) 0%, transparent 50%);
+  }
+
+  #root { max-width: 720px; margin: 0 auto; }
+
+  /* HEADER */
+  .header {
+    margin-bottom: 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .header-left h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.8rem;
+    font-weight: 800;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, #e8e8f0 30%, #7c6af7);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+  }
+  .header-left p {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-top: 6px;
+    font-weight: 300;
+  }
+  .stats {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+  }
+  .stat-chip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 6px 14px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+  }
+  .stat-chip span { color: var(--text); }
+
+  /* INPUT */
+  .input-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 24px;
+    transition: border-color 0.2s;
+  }
+  .input-block:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+  .input-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .task-input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .task-input::placeholder { color: var(--muted); }
+  .task-input:focus { border-color: var(--accent); }
+
+  .add-btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 0 24px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+  .add-btn:hover { background: #9080ff; transform: translateY(-1px); box-shadow: 0 4px 20px var(--accent-glow); }
+  .add-btn:active { transform: translateY(0); }
+
+  .priority-row { display: flex; gap: 10px; }
+  .priority-row label {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+    font-family: 'Syne', sans-serif;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .p-btn {
+    flex: 1;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.3px;
+  }
+  .p-btn.high.active { border-color: var(--high); background: var(--high-bg); color: var(--high); }
+  .p-btn.med.active  { border-color: var(--med); background: var(--med-bg); color: var(--med); }
+  .p-btn.low.active  { border-color: var(--low); background: var(--low-bg); color: var(--low); }
+  .p-btn:hover { border-color: var(--muted); color: var(--text); }
+
+  /* FILTERS */
+  .filter-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    align-items: center;
+  }
+  .filter-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 7px 18px;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.5px;
+  }
+  .filter-btn:hover { border-color: var(--muted); color: var(--text); }
+  .filter-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .clear-btn {
+    margin-left: auto;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 7px 16px;
+    color: var(--high);
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .clear-btn:hover { background: var(--high-bg); border-color: var(--high); }
+
+  /* TASK LIST */
+  .task-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .task-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: all 0.2s;
+    animation: slideIn 0.25s ease;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .task-item:hover { border-color: #3a3a50; background: #16161f; }
+  .task-item.done { opacity: 0.5; }
+
+  .check-box {
+    width: 22px; height: 22px;
+    border-radius: 6px;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center;
+    background: transparent;
+    color: #fff;
+    font-size: 12px;
+  }
+  .check-box:hover { border-color: var(--accent); }
+  .check-box.checked { background: var(--accent); border-color: var(--accent); }
+
+  .task-text {
+    flex: 1;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    font-weight: 400;
+  }
+  .task-item.done .task-text { text-decoration: line-through; color: var(--muted); }
+
+  .priority-tag {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.7rem;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 100px;
+    flex-shrink: 0;
+  }
+  .priority-tag.high { color: var(--high); background: var(--high-bg); }
+  .priority-tag.med  { color: var(--med); background: var(--med-bg); }
+  .priority-tag.low  { color: var(--low); background: var(--low-bg); }
+
+  .del-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 6px;
+    font-size: 16px;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .del-btn:hover { color: var(--high); background: var(--high-bg); }
+
+  /* EMPTY STATE */
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+  .empty .icon { font-size: 3rem; margin-bottom: 16px; opacity: 0.4; }
+  .empty p { font-size: 0.95rem; }
+
+  /* PROGRESS */
+  .progress-bar-wrap {
+    margin-top: 32px;
+    padding: 16px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+  .prog-label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+  .prog-label span { color: var(--accent); }
+  .prog-track {
+    background: var(--surface2);
+    border-radius: 100px;
+    height: 6px;
+    overflow: hidden;
+  }
+  .prog-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), #3ecf8e);
+    border-radius: 100px;
+    transition: width 0.4s ease;
+  }
+
+
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback } = React;
+
+const STORAGE_KEY = 'taskflow_tasks';
+
+const SAMPLE_TASKS = [
+  { id: 1, text: 'Set up Spring Boot project structure', priority: 'high', done: false },
+  { id: 2, text: 'Design REST API endpoints for Order service', priority: 'high', done: true },
+  { id: 3, text: 'Write unit tests with JUnit 5', priority: 'med', done: false },
+  { id: 4, text: 'Configure Hibernate entity mappings', priority: 'med', done: false },
+  { id: 5, text: 'Update GitHub README with project details', priority: 'low', done: true },
+];
+
+function CheckIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+      <path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
+}
+
+function TrashIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
+      <path d="M3 4h9M6 4V3h3v1M6 7v4M9 7v4M4 4l.5 8h6L11 4H4z" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
+}
+
+function App() {
+  const [tasks, setTasks] = useState(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      return saved ? JSON.parse(saved) : SAMPLE_TASKS;
+    } catch { return SAMPLE_TASKS; }
+  });
+
+  const [input, setInput] = useState('');
+  const [priority, setPriority] = useState('med');
+  const [filter, setFilter] = useState('all');
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+  }, [tasks]);
+
+  const addTask = useCallback(() => {
+    const text = input.trim();
+    if (!text) return;
+    const newTask = { id: Date.now(), text, priority, done: false };
+    setTasks(prev => [newTask, ...prev]);
+    setInput('');
+  }, [input, priority]);
+
+  const handleKey = (e) => {
+    if (e.key === 'Enter') addTask();
+  };
+
+  const toggle = useCallback((id) => {
+    setTasks(prev => prev.map(t => t.id === id ? { ...t, done: !t.done } : t));
+  }, []);
+
+  const remove = useCallback((id) => {
+    setTasks(prev => prev.filter(t => t.id !== id));
+  }, []);
+
+  const clearDone = useCallback(() => {
+    setTasks(prev => prev.filter(t => !t.done));
+  }, []);
+
+  const filtered = tasks.filter(t => {
+    if (filter === 'active') return !t.done;
+    if (filter === 'done') return t.done;
+    return true;
+  });
+
+  const total = tasks.length;
+  const doneCount = tasks.filter(t => t.done).length;
+  const progress = total === 0 ? 0 : Math.round((doneCount / total) * 100);
+
+  return (
+    <div>
+      <div className="header">
+        <div className="header-left">
+          <h1>TaskFlow</h1>
+          <p>Stay focused. Ship faster.</p>
+
+        </div>
+        <div className="stats">
+          <div className="stat-chip">Total <span>{total}</span></div>
+          <div className="stat-chip">Done <span>{doneCount}</span></div>
+        </div>
+      </div>
+
+      <div className="input-block">
+        <div className="input-row">
+          <input
+            className="task-input"
+            type="text"
+            placeholder="Add a new task... (press Enter)"
+            value={input}
+            onChange={e => setInput(e.target.value)}
+            onKeyDown={handleKey}
+          />
+          <button className="add-btn" onClick={addTask}>+ Add</button>
+        </div>
+        <label>Priority</label>
+        <div className="priority-row">
+          {['high', 'med', 'low'].map(p => (
+            <button
+              key={p}
+              className={`p-btn ${p} ${priority === p ? 'active' : ''}`}
+              onClick={() => setPriority(p)}
+            >
+              {p === 'high' ? '🔴 High' : p === 'med' ? '🟡 Medium' : '🟢 Low'}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="filter-row">
+        {['all', 'active', 'done'].map(f => (
+          <button
+            key={f}
+            className={`filter-btn ${filter === f ? 'active' : ''}`}
+            onClick={() => setFilter(f)}
+          >
+            {f.charAt(0).toUpperCase() + f.slice(1)}
+          </button>
+        ))}
+        {doneCount > 0 && (
+          <button className="clear-btn" onClick={clearDone}>Clear Completed</button>
+        )}
+      </div>
+
+      <div className="task-list">
+        {filtered.length === 0 ? (
+          <div className="empty">
+            <div className="icon">✓</div>
+            <p>{filter === 'done' ? 'No completed tasks yet.' : 'All clear! Add a task above.'}</p>
+          </div>
+        ) : (
+          filtered.map(task => (
+            <div key={task.id} className={`task-item ${task.done ? 'done' : ''}`}>
+              <div
+                className={`check-box ${task.done ? 'checked' : ''}`}
+                onClick={() => toggle(task.id)}
+              >
+                {task.done && <CheckIcon />}
+              </div>
+              <span className="task-text">{task.text}</span>
+              <span className={`priority-tag ${task.priority}`}>
+                {task.priority === 'high' ? 'High' : task.priority === 'med' ? 'Med' : 'Low'}
+              </span>
+              <button className="del-btn" onClick={() => remove(task.id)} title="Delete">
+                <TrashIcon />
+              </button>
+            </div>
+          ))
+        )}
+      </div>
+
+      {total > 0 && (
+        <div className="progress-bar-wrap">
+          <div className="prog-label">
+            <span>Progress</span>
+            <span>{progress}% Complete</span>
+          </div>
+          <div className="prog-track">
+            <div className="prog-fill" style={{ width: `${progress}%` }} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>
